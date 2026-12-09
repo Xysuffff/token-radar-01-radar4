@@ -36,9 +36,24 @@ command -v bwrap >/dev/null || { echo "sandbox: bwrap (bubblewrap) is required" 
 unshare -r --map-root-user true 2>/dev/null || { echo "sandbox: user namespaces are unavailable" >&2; exit 2; }
 [[ -n "$KIT" && -d "$KIT/input" ]] || { echo "sandbox: no kit input at $KIT/input" >&2; exit 2; }
 
+# The grader pins node22. This host has a node18 in /usr/bin and the real node22 under nvm, so the
+# sandbox must bind the node22 tree in or it tests a runtime the grader never uses.
+NODE_BIN="$(command -v node)"
+NODE_DIR="$(dirname "$(readlink -f "$NODE_BIN")")"
+NODE_MAJOR="$("$NODE_BIN" --version | sed 's/^v\([0-9]*\).*/\1/')"
+if [[ "$NODE_MAJOR" -lt 22 ]]; then
+  echo "sandbox: the node on PATH is v$NODE_MAJOR; the grader runs node22 (put node22 first, e.g. nvm use 22)" >&2
+  exit 2
+fi
+echo "sandbox: node $("$NODE_BIN" --version) from $NODE_DIR"
+
 WORK="$(mktemp -d)"
 BOT="$WORK/bot"; OUT="$WORK/output"
 mkdir -p "$BOT" "$OUT"
+# /output as the grader mounts it: a real directory this user owns, world-writable, so the program
+# (uid 65534) can write inside it but owns neither it nor the mount point. This is what makes a
+# chmod on /output itself fail, which a private tmpfs would hide.
+chmod 777 "$OUT"
 
 cleanup() { chmod -R u+w "$BOT" 2>/dev/null; [[ $KEEP -eq 1 ]] || rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -57,17 +72,18 @@ echo "sandbox: /bot holds $(find "$BOT" -type f | wc -l) tracked files, $(du -sk
 START=$(date +%s%N)
 set +e
 bwrap \
-  --unshare-all --share-net=false \
+  --unshare-all \
   --die-with-parent \
   --ro-bind /usr /usr \
   --ro-bind /lib /lib \
   --ro-bind-try /lib64 /lib64 \
   --ro-bind /bin /bin \
   --ro-bind-try /sbin /sbin \
+  --ro-bind "$NODE_DIR" "$NODE_DIR" \
   --ro-bind /etc /etc \
   --ro-bind "$BOT" /bot \
   --ro-bind "$KIT/input" /input \
-  --tmpfs /output \
+  --bind "$OUT" /output \
   --proc /proc \
   --dev /dev \
   --tmpfs /tmp \
@@ -80,14 +96,36 @@ bwrap \
   --setenv MAKEFUN_INPUT_DIR /input \
   --setenv MAKEFUN_OUTPUT_DIR /output \
   --setenv HOME /tmp \
-  --hostname grader \
-  node /bot/main.ts
+  --setenv PATH "$NODE_DIR:/usr/bin:/bin" \
+  --uid 65534 --gid 65534 \
+  "$NODE_DIR/node" /bot/main.ts
 RC=$?
 END=$(date +%s%N)
 MS=$(( (END-START)/1000000 ))
 
 echo
 echo "sandbox: exit code $RC in ${MS} ms (budget 120000 ms)"
+
+# A mount point cannot be made to look root-owned under bwrap's uid remapping, so the rules about
+# /output itself are asserted against the source instead of being faked: these are the exact calls
+# req.json names as failing with EACCES/EPERM and taking the run down.
+echo
+echo "sandbox: asserting the /output rules the mount cannot reproduce:"
+OUTFAIL=0
+if grep -qE "chmod(Sync)?\(\s*['\"]?/output" "$ENTRY/main.ts" 2>/dev/null; then
+  echo "  FAIL  main.ts chmods /output itself (EPERM in the grader)"; OUTFAIL=1
+fi
+if grep -qE "(rmSync|rmdir|unlink|renameSync)\(\s*['\"]?/output['\"]?\s*[,)]" "$ENTRY/main.ts" 2>/dev/null; then
+  echo "  FAIL  main.ts removes or renames /output itself (EACCES in the grader)"; OUTFAIL=1
+fi
+if grep -qE "chmodSync\(\s*(out|root)\s*,\s*0o7" "$ENTRY/main.ts" 2>/dev/null; then
+  echo "  FAIL  main.ts chmods the output root directory"; OUTFAIL=1
+fi
+if [[ $OUTFAIL -eq 0 ]]; then
+  echo "  pass  main.ts never chmods, removes or renames /output itself"
+else
+  echo "sandbox: FAILED on an /output rule"; exit 1
+fi
 if [[ $RC -ne 0 ]]; then
   echo "sandbox: FAILED - the grader would refuse this entry with run_completes"
   exit 1
