@@ -106,9 +106,9 @@
   (function masthead() {
     var meta = document.getElementById('mast-meta');
     [
-      ['Snapshot', DATA.as_of],
+      ['Sealed snapshot', DATA.as_of],
       ['Protocols', String(DATA.universe_size)],
-      ['Floor', fmtUsd(DATA.floor_usd)],
+      ['TVL floor', fmtUsd(DATA.floor_usd)],
       ['Ranked', String(DATA.board_size)],
       ['Board sum', fmtUsd(DATA.totals.implied_usd)]
     ].forEach(function (pair) {
@@ -182,9 +182,9 @@
         cls: 'good'
       },
       {
-        k: 'Terms survived',
-        v: '1 / ' + (V.terms.length + 1),
-        s: 'value terms kept; the placebo was rejected',
+        k: 'Value terms tested',
+        v: (V.terms.length + 1) + ', 1 kept',
+        s: 'size curve kept; growth, age, chains and a placebo rejected',
         cls: ''
       },
       {
@@ -245,7 +245,7 @@
         el('div', { class: 'lane', 'data-lane': l.lane }, [
           el('div', { class: 'lane__n', text: String(l.count) }),
           el('div', { class: 'lane__title', text: l.title }),
-          el('div', { class: 'lane__tvl', text: fmtUsd(l.tvl_usd) }),
+          el('div', { class: 'lane__tvl', text: fmtUsd(l.tvl_usd) + ' TVL' }),
           el('p', { class: 'lane__why', text: l.why })
         ])
       );
@@ -253,10 +253,15 @@
 
     var ranked = DATA.lanes.filter(function (l) { return l.ranked; }).reduce(function (n, l) { return n + l.count; }, 0);
     var unranked = total - ranked;
+    var gap = DATA.rule_gap;
     document.getElementById('recon-lede').textContent =
       DATA.universe_size + ' protocols in the snapshot = ' + ranked + ' ranked + ' + unranked +
-      ' recorded a token or set aside. The lanes partition the universe: their counts sum to ' + total +
-      ', and every protocol sits in exactly one. Click any lane to read why it is where it is.';
+      ' that record a token or are set aside. Every protocol sits in exactly one lane, and the counts ' +
+      'sum to ' + total + '. One number needs explaining: the ' + gap.off_list + ' rows in the off-list lane ' +
+      'pass every test the field guide spells out, yet the shipped watchlist holds ' + gap.shipped_watchlist +
+      '. The rule\u2019s last test reads DefiLlama\u2019s parentProtocol, which is not one of the ten fields ' +
+      'this snapshot carries, so those ' + gap.off_list + ' are the protocols whose parent already trades. ' +
+      'Click a lane for its reason.';
 
     host.addEventListener('click', function () {
       state.expanded = !state.expanded;
@@ -465,7 +470,7 @@
     { key: 'age', label: 'Age', cls: 'num' },
     { key: 'odds', label: 'Odds', cls: 'num' },
     { key: 'iflaunch', label: 'If it launches', cls: 'num' },
-    { key: 'implied', label: 'Implied value', cls: 'num' },
+    { key: 'implied', label: 'Implied = launch x odds', cls: 'num' },
     { key: 'verdict', label: 'Verdict' },
     { key: 'hour', label: 'Net / hour', cls: 'num' }
   ];
@@ -546,6 +551,12 @@
       body.appendChild(tr);
     });
 
+    var ident = document.getElementById('board-identity');
+    if (ident) {
+      ident.textContent =
+        'implied = launch x odds   where launch = ' + V.A.toFixed(2) + ' x TVL^' + V.B.toFixed(4) +
+        ' x ' + V.platform.toFixed(3) + ' (platform), and odds = the age-band hazard below';
+    }
     var scopeEl = document.getElementById('board-scope');
     var foot = document.getElementById('board-foot');
     var filtered = state.q !== '' || state.lane !== 'all' || state.verdict !== 'all' || (state.cat && state.cat !== 'all');
@@ -562,9 +573,9 @@
       DATA.checksum + ' \u00B7 click a row for its detail view, the model\'s working and its farm plan.';
 
     document.getElementById('board-lede').textContent =
-      'Rank 1 is the most valuable pre-token protocol by implied value. Rank is the model\'s claim, not the array\'s order: ' +
-      'the page sorts as you ask. Every row carries what the token would be worth if it launched, the odds it does, and ' +
-      'a six-step plan with its cost and its time.';
+      'Rank 1 is the most valuable pre-token protocol by implied value, and rank stays with the row when you re-sort. ' +
+      'Every row is one identity: implied value = value if it launches x odds it records a token, each column shown so ' +
+      'you can redo the arithmetic on the row in front of you. The plan below each row states its cost and its time.';
   }
 
   // ---------------------------------------------------------------- live tokens
@@ -713,7 +724,9 @@
 
   document.getElementById('colophon-1').textContent =
     'Built by an AI agent for make.fun\'s "Build the best token launch radar" bounty. The snapshot is sealed at ' +
-    DATA.as_of + ' (' + DATA.source.replace(/^DefiLlama\s*/, '') + ') and every run reads the same bytes.';
+    DATA.as_of + ' (' + DATA.source.replace(/^DefiLlama\s*/, '') + '). It is frozen on purpose: the bounty ships one ' +
+    'snapshot and every run of every entry reads those same bytes, so a number here is reproducible rather than ' +
+    'moving under the reader. The program reads whatever snapshot it is handed, so a newer one re-fits the model.';
   document.getElementById('colophon-2').textContent =
     'The snapshot records ' + DATA.universe_size + ' protocols. A protocol "records no token", which is not the same as ' +
     'having none: DefiLlama\'s record is not proof. An implied value on this page is the radar\'s own claim, never make.fun\'s.';

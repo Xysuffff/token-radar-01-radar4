@@ -126,6 +126,17 @@ export function setAsideReason(p: SnapshotProtocol): string | null {
   return null;
 }
 
+/**
+ * Whether a protocol meets every rule the field guide states, ignoring the one signal the snapshot
+ * does not carry. The house's rule also drops a protocol DefiLlama records a `parentProtocol` for,
+ * and `parentProtocol` is deliberately not one of the snapshot's ten fields - so 20 protocols in
+ * this snapshot pass every rule the file lets you check and still sit off the shipped list. Naming
+ * them is the difference between "the list is arbitrary" and "the list is the rule plus one field
+ * you cannot see", which is the honest reading.
+ */
+export const meetsStatedRule = (p: SnapshotProtocol, floor: number): boolean =>
+  p.tvl_usd >= floor && recordsNoToken(p) && setAsideReason(p) === null;
+
 /** The lanes every protocol in the universe falls into. They partition it exactly. */
 export type Lane = 'watchlist' | 'off-list' | 'early' | 'live-unpriced' | 'live' | 'set-aside';
 
@@ -193,7 +204,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
     {
       lane: 'off-list',
       title: 'Off-list, above the floor',
-      why: 'Records no token and clears the floor, but the house rule set it aside as a versioned pool, a wrapped or staked form, or an exchange product. Ranked anyway, and badged.',
+      why: 'Records no token and clears the floor, yet the shipped watchlist leaves it out. The rule\'s one remaining test is DefiLlama\'s parentProtocol - a field the snapshot does not carry - so these are protocols whose parent already trades. Ranked anyway, and badged.',
       count: counts['off-list'],
       short: 'off-list',
       tvl_usd: tvl['off-list'],
@@ -635,7 +646,11 @@ export function farmPlan(p: SnapshotProtocol, age: number | null, odds: number, 
   const carry = Math.round(capital * RISK_FREE * (hold / 365) * 100) / 100;
   const grant = Math.round(Math.min(GRANT_MAX_USD, Math.max(GRANT_MIN_USD, GRANT_RATE * valueIfLaunch)) * 100) / 100;
   const minutes = SETUP_MINUTES;
-  const net = Math.round((odds * grant - fees - carry) * 100) / 100;
+  // Every input below is the value the page prints, so a reader who redoes this arithmetic on the
+  // row they are looking at gets the same net to the cent. Rounding the odds here is what makes
+  // that true: the raw fit carries more digits than the board shows.
+  const shownOdds = Math.round(odds * 1e4) / 1e4;
+  const net = Math.round((shownOdds * grant - fees - carry) * 100) / 100;
   const perHour = Math.round((net / (minutes / 60)) * 100) / 100;
   const verdict: FarmPlan['verdict'] = perHour < SKIP_HOUR ? 'skip' : perHour >= FARM_HOUR ? 'farm' : 'marginal';
 
@@ -743,6 +758,8 @@ export interface RadarData {
     };
   };
   totals: { tvl_usd: number; implied_usd: number; if_launches_usd: number };
+  /** Protocols that pass every rule the snapshot lets you check but are still off the shipped list. */
+  rule_gap: { passes_stated_rule: number; shipped_watchlist: number; off_list: number };
   /** The fitted curve's own anchors, so the detail view can plot a row against its peers. */
   curve: { tvl_usd: number; mcap_usd: number }[];
   checksum: string;
@@ -883,6 +900,11 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
         cells: oddsFit.cells,
       },
     },
+    rule_gap: (() => {
+      const passes = snapshot.protocols.filter((p) => meetsStatedRule(p, snapshot.floor_usd)).length;
+      const shipped = snapshot.watchlist.length;
+      return { passes_stated_rule: passes, shipped_watchlist: shipped, off_list: passes - shipped };
+    })(),
     totals: {
       tvl_usd: board.reduce((n, r) => n + r.tvl_usd, 0),
       implied_usd: board.reduce((n, r) => n + r.implied_value_usd, 0),
