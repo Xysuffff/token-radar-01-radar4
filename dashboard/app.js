@@ -702,11 +702,14 @@
     var plan = el('div');
     plan.appendChild(el('h3', { text: r.verdict + ': the farm plan, costed and timed' }));
     plan.appendChild(el('dl', { class: 'work' }, [
-      el('div', {}, [el('dt', { text: 'Capital assumed' }), el('dd', { text: fmtUsd(r.capital_usd) })]),
-      el('div', {}, [el('dt', { text: 'Grant captured, at the odds' }), el('dd', { text: fmtUsd(r.grant_usd) + ' x ' + fmtPct(r.odds, 0) })]),
-      el('div', {}, [el('dt', { text: 'Gas and fees' }), el('dd', { text: '-' + fmtUsd(r.fees_usd) })]),
-      el('div', {}, [el('dt', { text: 'Forgone yield on the locked capital' }), el('dd', { text: '-' + fmtUsd(r.carry_usd) })]),
-      el('div', {}, [el('dt', { text: 'Net' }), el('dd', { text: (r.net_usd >= 0 ? '' : '-') + fmtUsd(Math.abs(r.net_usd)) })]),
+      el('div', {}, [el('dt', { text: 'Capital assumed' }), el('dd', { text: '$' + r.capital_usd.toLocaleString('en-US') })]),
+      el('div', {}, [el('dt', { text: 'Grant captured, at the odds' }), el('dd', { text: '$' + r.grant_usd.toFixed(2) + ' x ' + fmtPct(r.odds, 2) + ' = $' + (r.grant_usd * r.odds).toFixed(2) })]),
+      el('div', {}, [el('dt', { text: 'Gas, every transaction in the plan' }), el('dd', { text: '-' + fmtUsd(r.fees_usd) })]),
+      el('div', {}, [el('dt', { text: 'Forgone yield on the locked capital' }), el('dd', { text: '-$' + r.carry_usd.toFixed(2) })]),
+      el('div', {}, [el('dt', { text: 'Net' }), el('dd', {
+        text: (r.net_usd >= 0 ? '' : '-') + '$' + Math.abs(r.net_usd).toFixed(2) +
+          ' = ' + (r.grant_usd * r.odds).toFixed(2) + ' - ' + r.fees_usd.toFixed(2) + ' - ' + r.carry_usd.toFixed(2)
+      })]),
       el('div', {}, [el('dt', { text: 'Your hands-on time' }), el('dd', { text: (r.minutes / 60).toFixed(1) + ' hours, over a ' + r.hold_days + '-day hold' })])
     ]));
     var ol = el('ol', { class: 'steps' });

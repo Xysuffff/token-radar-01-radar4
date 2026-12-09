@@ -559,6 +559,7 @@ export interface FarmPlan {
   fees_usd: number;
   /** What locking the capital costs at the risk-free rate, in dollars. */
   carry_usd: number;
+
   /** The steps, each an action with a cost and a time (the gate's 20..600 characters). */
   steps: string[];
 }
@@ -641,23 +642,28 @@ export function farmPlan(p: SnapshotProtocol, age: number | null, odds: number, 
   const capital = capitalFor(p.tvl_usd);
   const gas = gasPerTx(p.chains);
   const hold = holdDaysFor(age);
-  const txs = 6;
+  // Gas the plan's own steps describe: creating the wallet, opening the position, and one action a
+  // week for the holding window. The steps print this same figure, so the summary and the steps agree.
+  const weekly = Math.max(1, Math.round(hold / 7));
+  const txs = 2 + weekly;
   const fees = Math.round(txs * gas * 100) / 100;
   const carry = Math.round(capital * RISK_FREE * (hold / 365) * 100) / 100;
   const grant = Math.round(Math.min(GRANT_MAX_USD, Math.max(GRANT_MIN_USD, GRANT_RATE * valueIfLaunch)) * 100) / 100;
   const minutes = SETUP_MINUTES;
   // Every input below is the value the page prints, so a reader who redoes this arithmetic on the
-  // row they are looking at gets the same net to the cent. Rounding the odds here is what makes
-  // that true: the raw fit carries more digits than the board shows.
+  // row they are looking at gets the same net to the cent: rounding the odds is what makes that true.
   const shownOdds = Math.round(odds * 1e4) / 1e4;
   const net = Math.round((shownOdds * grant - fees - carry) * 100) / 100;
-  const perHour = Math.round((net / (minutes / 60)) * 100) / 100;
+  // The page prints the hours to one decimal, so the per-hour figure divides by that same rounded
+  // value: a reader who redoes the division on screen gets the number on screen.
+  const shownHours = Math.round((minutes / 60) * 10) / 10;
+  const perHour = Math.round((net / shownHours) * 100) / 100;
   const verdict: FarmPlan['verdict'] = perHour < SKIP_HOUR ? 'skip' : perHour >= FARM_HOUR ? 'farm' : 'marginal';
 
   const steps = [
-    `Open a fresh wallet that holds only the farm capital and nothing else, write its seed phrase down offline, and never reuse it for a protocol you have already farmed. Cost: under $1 of gas to create. Time: 5 minutes.`,
-    `${actionFor(p, capital, chain)}. Cost: $${capital} of capital plus about $${Math.round(txs * gas * 100) / 100} of gas over the campaign. Time: 10 minutes to set up.`,
-    `Make one qualifying action every week - a deposit, a borrow, a swap or a governance vote - so the wallet appears in more than one snapshot of ${p.name}'s own record. Cost: about $${Math.round(gas * 4 * 100) / 100} of gas a week. Time: 5 minutes a week.`,
+    `Open a fresh wallet that holds only the farm capital and nothing else, write its seed phrase down offline, and never reuse it for a protocol you have already farmed. Cost: $${gas} of gas to create. Time: 5 minutes.`,
+    `${actionFor(p, capital, chain)}. Cost: $${capital} of capital plus $${gas} of gas for this transaction. Time: 10 minutes to set up.`,
+    `Make one qualifying action every week for ${weekly} weeks - a deposit, a borrow, a swap or a governance vote - so the wallet appears in more than one snapshot of ${p.name}'s own record. Cost: $${Math.round(weekly * gas * 100) / 100} of gas in all. Time: 5 minutes a week.`,
     `Hold the position for at least ${hold} days, the window this protocol's ${age === null ? 'unreported' : `${Math.round(age / 30)}-month`} record suggests a points programme would count. Cost: $${carry} of forgone yield on the $${capital}, and the capital stays locked. Time: ${hold} days.`,
     `Before withdrawing, open ${p.name}'s own page and confirm whether it publishes a points, quest or rewards programme, and claim only from that page, never from a link sent to you. Cost: no fee to check, and never pay to claim. Time: 5 minutes.`,
     `Log the wallet, the date of every action and the transaction hashes in one file, so the position can be repeated or unwound if the protocol's odds change. Cost: nothing but the file. Time: 5 minutes.`,
