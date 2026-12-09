@@ -682,6 +682,8 @@ export interface BoardRow {
   recorded_token: false;
   /** The share of the value-if-launched that the launch odds carry. */
   odds: number;
+  /** The protocol's own leverage multiplier, 0.90 to 1.10, from how many names or chains its record shares. */
+  platform_share: number;
   /** The value the token would carry if it launched, before the odds. */
   if_launches_usd: number;
   implied_value_usd: number;
@@ -807,6 +809,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     lane: s.lane,
     recorded_token: false,
     odds: Math.round(s.o.value * 1e4) / 1e4,
+    platform_share: Math.round(finite(share.get(s.p.slug), 1) * 1e4) / 1e4,
     if_launches_usd: Math.round(s.ifLaunch),
     implied_value_usd: s.implied,
     band50_usd: [Math.round(s.implied * Math.exp(fit.band50[0])), Math.round(s.implied * Math.exp(fit.band50[1]))],
@@ -857,6 +860,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
       lane: r.lane,
       recorded_token: false,
       odds: r.odds,
+      platform_share: r.platform_share,
       if_launches_usd: r.if_launches_usd,
       implied_value_usd: r.implied_value_usd,
       band50_usd: r.band50_usd,

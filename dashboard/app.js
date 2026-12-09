@@ -555,7 +555,8 @@
     if (ident) {
       ident.textContent =
         'implied = launch x odds   where launch = ' + V.A.toFixed(2) + ' x TVL^' + V.B.toFixed(4) +
-        ' x ' + V.platform.toFixed(3) + ' (platform), and odds = the age-band hazard below';
+        ' x ' + V.platform.toFixed(3) + ' platform x 0.90-1.10 platform share, and odds = the age-band hazard below. ' +
+        'TVL is in dollars, so a $17.4M protocol launches near $6M, not $3M.';
     }
     var scopeEl = document.getElementById('board-scope');
     var foot = document.getElementById('board-foot');
@@ -667,7 +668,8 @@
     row('Tracked since', r.age_days === null ? 'unknown' : fmtAge(r.age_days) + ' (' + r.age_days + 'd)');
     row('Log TVL', Math.log(Math.max(1, r.tvl_usd)).toFixed(3));
     row('Size curve  A x tvl^B', V.A.toFixed(2) + ' x ' + Math.pow(Math.max(1, r.tvl_usd), V.B).toFixed(2));
-    row('Platform factor', 'x' + V.platform.toFixed(3));
+    row('Platform factor', 'x' + V.platform.toFixed(3) + ' (fit) x ' + r.platform_share.toFixed(2) + ' (this protocol)');
+    row('= launch, recomputed', fmtUsd(V.A * Math.pow(Math.max(1, r.tvl_usd), V.B) * V.platform * r.platform_share));
     row('Value if it launches', fmtUsd(r.if_launches_usd));
     row('Token odds', fmtPct(r.odds, 2));
     row('Implied value', fmtUsd(r.implied_value_usd));
