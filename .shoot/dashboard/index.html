@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar: every protocol accounted for, 198 ranked by what a launch would be worth</title>
+<meta name="description" content="A token launch radar built from one sealed DefiLlama snapshot: every protocol reconciled into a lane, the pre-token ones ranked by a fitted size curve times the odds they record a token, each with a costed, timed farm plan.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+
+<header class="masthead">
+  <div class="masthead__bar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" role="presentation">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+          <circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"></circle>
+          <path d="M12 12 L19.2 6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          <circle cx="16.6" cy="8.6" r="1.5" fill="currentColor"></circle>
+        </svg>
+      </span>
+      <div>
+        <h1 class="brand__title">Token Launch Radar</h1>
+        <p class="brand__sub">Pre-token protocols ranked by what their launch would be worth, and what to do about each one.</p>
+      </div>
+    </div>
+    <dl class="masthead__meta" id="mast-meta"></dl>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Views"></nav>
+</header>
+
+<main id="board" tabindex="-1">
+
+  <!-- Out-of-sample evidence, before any claim is made. -->
+  <section class="strip" id="strip" aria-label="Model evidence"></section>
+
+  <!-- Reconciliation: the whole universe, accounted for, before anything is ranked. -->
+  <section class="sheet" data-panel="ledger" aria-labelledby="recon-h">
+    <div class="sheet__head">
+      <h2 id="recon-h">Protocol accounting &mdash; every protocol accounted for</h2>
+      <p class="sheet__lede" id="recon-lede"></p>
+    </div>
+    <div class="ledger" id="recon-bar" role="img"></div>
+    <div class="lanes" id="recon-lanes"></div>
+  </section>
+
+  <!-- The model: what was tested, what survived, what was rejected. -->
+  <section class="sheet" data-panel="model" aria-labelledby="model-h">
+    <div class="sheet__head">
+      <h2 id="model-h">The model &mdash; two channels, every term tested on this snapshot</h2>
+      <p class="sheet__lede" id="model-lede"></p>
+    </div>
+    <div class="model-grid">
+      <article class="card" aria-labelledby="value-h">
+        <h3 id="value-h">Value if a token launches</h3>
+        <p class="card__formula" id="value-formula"></p>
+        <div class="tablewrap" id="value-terms"></div>
+        <p class="card__foot" id="value-foot"></p>
+      </article>
+      <article class="card" aria-labelledby="odds-h">
+        <h3 id="odds-h">Odds it records a token</h3>
+        <div class="tablewrap" id="odds-rivals"></div>
+        <div class="tablewrap" id="odds-table"></div>
+        <p class="card__foot" id="odds-foot"></p>
+      </article>
+      <article class="card" aria-labelledby="bands-h">
+        <h3 id="bands-h">Honest bands</h3>
+        <div class="tablewrap" id="bands-table"></div>
+        <p class="card__foot" id="bands-foot"></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- The board. -->
+  <section class="sheet sheet--flush" data-panel="board" aria-labelledby="board-h">
+    <div class="sheet__head sheet__head--row">
+      <div>
+        <h2 id="board-h">The board</h2>
+        <p class="sheet__lede" id="board-lede"></p>
+      </div>
+      <div class="tools" id="tools"></div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Verdict filters"></div>
+    <p class="board__scope" id="board-scope" aria-live="polite"></p>
+    <div class="tablewrap tablewrap--board">
+      <table class="board" id="board-table">
+        <thead id="board-head"></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <p class="board__foot" id="board-foot"></p>
+  </section>
+
+  <!-- Live tokens: the market's own values, never mixed into the board. -->
+  <section class="sheet sheet--flush" data-panel="live" aria-labelledby="live-h">
+    <div class="sheet__head">
+      <h2 id="live-h">Token already trades</h2>
+      <p class="sheet__lede" id="live-lede"></p>
+    </div>
+    <div class="tablewrap tablewrap--board">
+      <table class="board" id="live-table">
+        <thead id="live-head"></thead>
+        <tbody id="live-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p id="colophon-1"></p>
+  <p id="colophon-2"></p>
+</footer>
+
+<dialog class="detail" id="detail" aria-labelledby="detail-name">
+  <div id="detail-body"></div>
+</dialog>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
