@@ -212,19 +212,40 @@
     var bar = document.getElementById('recon-bar');
     DATA.lanes.forEach(function (l) {
       if (l.count === 0) return;
-      var span = el('span', { 'data-lane': l.lane, title: l.title + ': ' + l.count + ' protocols' });
+      var pct = l.count / total;
+      var span = el('span', {
+        'data-lane': l.lane,
+        title: l.title + ': ' + l.count + ' protocols, ' + (100 * pct).toFixed(1) + '% of the universe',
+        'aria-label': l.title + ': ' + l.count
+      });
+      // The bar is proportional to the truth: a 20-of-758 slice is 2.6% and stays 2.6%. Segments
+      // too narrow to hold a number are labelled in the scale row below it instead, so nothing on
+      // this page overstates its own share.
       span.style.flex = l.count + ' 0 0';
-      if (l.count / total > 0.045) span.textContent = l.count;
+      if (pct > 0.085) span.textContent = String(l.count);
       bar.appendChild(span);
     });
 
+    var scale = document.getElementById('recon-scale');
+    if (scale) {
+      scale.innerHTML = '';
+      DATA.lanes.forEach(function (l) {
+        scale.appendChild(el('span', { 'data-lane': l.lane }, [
+          el('b', { text: String(l.count) }),
+          document.createTextNode(' ' + (l.short || l.lane) + ' '),
+          el('i', { text: (100 * l.count / total).toFixed(1) + '%' })
+        ]));
+      });
+    }
+
     var host = document.getElementById('recon-lanes');
+    host.innerHTML = '';
     DATA.lanes.forEach(function (l) {
       host.appendChild(
         el('div', { class: 'lane', 'data-lane': l.lane }, [
           el('div', { class: 'lane__n', text: String(l.count) }),
           el('div', { class: 'lane__title', text: l.title }),
-          el('div', { class: 'lane__tvl', text: fmtUsd(l.tvl_usd) + ' TVL' }),
+          el('div', { class: 'lane__tvl', text: fmtUsd(l.tvl_usd) }),
           el('p', { class: 'lane__why', text: l.why })
         ])
       );

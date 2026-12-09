@@ -272,6 +272,24 @@ main { max-width: 1560px; margin: 0 auto; padding: var(--s5) var(--s5) var(--s6)
 .ledger span[data-lane="live-unpriced"] { background: #38506a; }
 .ledger span[data-lane="set-aside"] { background: var(--amber); }
 
+.ledger-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 var(--s2);
+  font-size: 9.5px;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-scale span { display: inline-flex; align-items: baseline; gap: 4px; }
+.ledger-scale b { color: var(--ink); font-weight: 700; }
+.ledger-scale i { font-style: normal; color: #82909e; }
+.ledger-scale span[data-lane="watchlist"] b { color: var(--teal); }
+.ledger-scale span[data-lane="off-list"] b { color: #2f8f79; }
+.ledger-scale span[data-lane="early"] b { color: #4f9a86; }
+.ledger-scale span[data-lane="set-aside"] b { color: var(--amber); }
+
 .lanes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -556,11 +574,14 @@ table.board td .pslug { font-family: var(--mono); font-size: 9.5px; color: var(-
   border: 1px solid var(--ink);
   border-radius: var(--r2);
   padding: 0;
-  max-width: 880px;
+  max-width: 900px;
   width: calc(100vw - 40px);
+  max-height: calc(100vh - 26px);
+  overflow: hidden;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 18px 48px rgba(20, 36, 58, 0.24);
+  margin: 13px auto;
 }
 .detail::backdrop { background: rgba(20, 36, 58, 0.44); }
 
@@ -588,13 +609,13 @@ table.board td .pslug { font-family: var(--mono); font-size: 9.5px; color: var(-
   cursor: pointer;
 }
 
-.detail__body { padding: var(--s4); }
+.detail__body { padding: var(--s3) var(--s4) var(--s4); max-height: calc(100vh - 92px); overflow: auto; }
 
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s3);
-  margin-bottom: var(--s3);
+  gap: var(--s2);
+  margin-bottom: var(--s2);
 }
 .kpi { border: 1px solid var(--rule); border-radius: var(--r1); padding: var(--s2); background: #fbf9f3; }
 .kpi dt { font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
@@ -613,13 +634,13 @@ table.board td .pslug { font-family: var(--mono); font-size: 9.5px; color: var(-
   padding-bottom: 3px;
 }
 
-.work { font-family: var(--mono); font-size: 11px; line-height: 1.7; }
+.work { font-family: var(--mono); font-size: 10.5px; line-height: 1.5; }
 .work div { display: flex; justify-content: space-between; gap: var(--s2); border-bottom: 1px dotted #e3e6dd; padding: 1px 0; }
 .work dt { color: var(--ink-soft); font-family: var(--sans); font-size: 10.5px; }
 .work dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 ol.steps { margin: 0; padding-left: var(--s4); }
-ol.steps li { margin-bottom: var(--s2); font-size: 11.5px; line-height: 1.45; }
+ol.steps li { margin-bottom: 6px; font-size: 10.8px; line-height: 1.4; }
 ol.steps li b { font-weight: 700; }
 
 /* ---------------------------------------------------------------- colophon */

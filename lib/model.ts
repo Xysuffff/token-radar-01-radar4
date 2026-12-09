@@ -139,6 +139,8 @@ export interface LaneRow {
   tvl_usd: number;
   /** Whether the lane's rows are ranked on the board. */
   ranked: boolean;
+  /** A short label for a tight row. */
+  short: string;
 }
 
 /**
@@ -184,6 +186,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Watchlist',
       why: 'Records no token, at or above the $50M floor, and is not a wrapped, staked, bridged or exchange form of a traded asset. The bounty\'s floor, never its ceiling.',
       count: counts.watchlist,
+      short: 'watchlist',
       tvl_usd: tvl['watchlist'],
       ranked: true,
     },
@@ -192,6 +195,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Off-list, above the floor',
       why: 'Records no token and clears the floor, but the house rule set it aside as a versioned pool, a wrapped or staked form, or an exchange product. Ranked anyway, and badged.',
       count: counts['off-list'],
+      short: 'off-list',
       tvl_usd: tvl['off-list'],
       ranked: true,
     },
@@ -200,6 +204,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Early, below the floor',
       why: 'Records no token and sits under the $50M floor: the earliest candidates, and the ones the radar exists to find before anyone else does.',
       count: counts.early,
+      short: 'early',
       tvl_usd: tvl['early'],
       ranked: true,
     },
@@ -208,6 +213,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Token trades, priced',
       why: 'Records a token with a market cap. Shown at the market\'s own value in the Live view, never mixed into the ranked board, and used as the calibration sample.',
       count: counts.live,
+      short: 'priced',
       tvl_usd: tvl['live'],
       ranked: false,
     },
@@ -216,6 +222,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Token trades, unpriced',
       why: 'Records a token whose market cap the snapshot does not carry, so its own value is unknown. Still not a pre-token candidate, and never ranked here.',
       count: counts['live-unpriced'],
+      short: 'unpriced',
       tvl_usd: tvl['live-unpriced'],
       ranked: false,
     },
@@ -224,6 +231,7 @@ export function lanes(snapshot: Snapshot): { of: Map<string, Lane>; rows: LaneRo
       title: 'Set aside',
       why: 'Records no token, but is a bridge, liquid-staking, restaked or exchange-custodied form of an asset that already trades. Ranking one as pre-token would not be a working radar.',
       count: counts['set-aside'],
+      short: 'set aside',
       tvl_usd: tvl['set-aside'],
       ranked: false,
     },
@@ -759,8 +767,16 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     const plan = farmPlan(p, o.age, o.value, ifLaunch);
     return { p, o, ifLaunch, implied, plan, lane: laneOf.get(p.slug)! };
   });
-  // Descending implied value; slug breaks ties so no two rows share a rank and the order is stable.
-  scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
+  // Descending implied value. An equal implied value is broken by the higher launch value, then by the
+  // higher token odds, then by slug: two protocols worth the same should not read as a duplicate, and
+  // the order has to be total for the ranks to be 1..N once each.
+  scored.sort(
+    (a, b) =>
+      b.implied - a.implied ||
+      b.ifLaunch - a.ifLaunch ||
+      b.o.value - a.o.value ||
+      (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0),
+  );
 
   const board: BoardRow[] = scored.map((s, i) => ({
     rank: i + 1,
