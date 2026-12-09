@@ -106,37 +106,58 @@ MS=$(( (END-START)/1000000 ))
 echo
 echo "sandbox: exit code $RC in ${MS} ms (budget 120000 ms)"
 
+# The run's own verdict comes first: a crash must never be masked by the checks below.
+FAIL=0
+if [[ $RC -ne 0 ]]; then
+  echo "sandbox: FAILED - the grader would refuse this entry with run_completes (exit $RC)"; FAIL=1
+fi
+if [[ $MS -gt 120000 ]]; then
+  echo "sandbox: FAILED - over the 120 s wall budget"; FAIL=1
+fi
+
+# /output is a real directory bound into the namespace, so what the program left there can be read
+# from outside it - the one thing a private tmpfs would hide.
+echo
+echo "sandbox: what the program left in /output:"
+LEFT=$(find "$OUT" -mindepth 1 | wc -l)
+if [[ $LEFT -eq 0 ]]; then
+  echo "  FAIL  /output is empty"; FAIL=1
+else
+  BADMODE=$(find "$OUT" -mindepth 1 -printf '%m %y %P\n' \
+    | awk '$2=="f" && $1!="644" {print "    file " $1 " " $3} $2=="d" && $1!="755" {print "    dir  " $1 " " $3}' | head -6)
+  if [[ -n "$BADMODE" ]]; then
+    echo "  FAIL  wrong modes (the grader reads /output as another user)"; echo "$BADMODE"; FAIL=1
+  else
+    echo "  pass  $LEFT entries, every file 0644 and every directory 0755"
+  fi
+  BADNAME=$(find "$OUT" -mindepth 1 -printf '%P\n' | grep -E '(^|/)\.|^[-]' | head -4)
+  if [[ -n "$BADNAME" ]]; then
+    echo "  FAIL  a name the grader refuses: $BADNAME"; FAIL=1
+  else
+    echo "  pass  every name is plain (no dot-file, no leading dash)"
+  fi
+  for f in board.json data.js dossier.json dashboard/index.html; do
+    [[ -f "$OUT/$f" ]] || { echo "  FAIL  $f was not written"; FAIL=1; }
+  done
+fi
+
 # A mount point cannot be made to look root-owned under bwrap's uid remapping, so the rules about
-# /output itself are asserted against the source instead of being faked: these are the exact calls
-# req.json names as failing with EACCES/EPERM and taking the run down.
+# /output itself are asserted against the source: these are the calls req.json names as failing with
+# EACCES/EPERM and taking the run down.
 echo
 echo "sandbox: asserting the /output rules the mount cannot reproduce:"
 OUTFAIL=0
-if grep -qE "chmod(Sync)?\(\s*['\"]?/output" "$ENTRY/main.ts" 2>/dev/null; then
-  echo "  FAIL  main.ts chmods /output itself (EPERM in the grader)"; OUTFAIL=1
-fi
-if grep -qE "(rmSync|rmdir|unlink|renameSync)\(\s*['\"]?/output['\"]?\s*[,)]" "$ENTRY/main.ts" 2>/dev/null; then
-  echo "  FAIL  main.ts removes or renames /output itself (EACCES in the grader)"; OUTFAIL=1
-fi
-if grep -qE "chmodSync\(\s*(out|root)\s*,\s*0o7" "$ENTRY/main.ts" 2>/dev/null; then
-  echo "  FAIL  main.ts chmods the output root directory"; OUTFAIL=1
-fi
+grep -qE "chmod(Sync)?\(\s*['\"]?/output" "$ENTRY/main.ts" && { echo "  FAIL  chmods /output itself (EPERM)"; OUTFAIL=1; }
+grep -qE "(rmSync|rmdir|unlink|renameSync)\(\s*['\"]?/output['\"]?\s*[,)]" "$ENTRY/main.ts" && { echo "  FAIL  removes or renames /output (EACCES)"; OUTFAIL=1; }
+grep -qE "chmodSync\(\s*(out|root)\s*,\s*0o7" "$ENTRY/main.ts" && { echo "  FAIL  chmods the output root"; OUTFAIL=1; }
 if [[ $OUTFAIL -eq 0 ]]; then
   echo "  pass  main.ts never chmods, removes or renames /output itself"
 else
-  echo "sandbox: FAILED on an /output rule"; exit 1
-fi
-if [[ $RC -ne 0 ]]; then
-  echo "sandbox: FAILED - the grader would refuse this entry with run_completes"
-  exit 1
-fi
-if [[ $MS -gt 120000 ]]; then
-  echo "sandbox: FAILED - over the 120 s wall budget"
-  exit 1
+  FAIL=1
 fi
 
-# What it left behind, checked from outside the namespace: since /output was a private tmpfs this
-# run cannot inspect it, so a second pass writes to a real directory with the same mode discipline.
-echo "sandbox: copying /output out for inspection is not possible from a private tmpfs,"
-echo "sandbox: so the mode rules are checked by verify.sh on a plain run instead"
+echo
+if [[ $FAIL -ne 0 ]]; then
+  echo "sandbox: FAILED"; exit 1
+fi
 echo "sandbox: passed - the program ran to completion under the grader's conditions"

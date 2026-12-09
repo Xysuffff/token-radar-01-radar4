@@ -89,10 +89,12 @@ CAP_BYTES=524288
 TARGET_LO=$((300 * 1024))
 TARGET_HI=$((350 * 1024))
 CANVAS_W=1440
-CANVAS_H=820
 
+# Every shot uses the shortest canvas the gate allows (short side 800). That is not a compromise:
+# the long-side cap is 1440 and the dossier budget is the binding constraint, so a taller canvas buys
+# a few more table rows at the cost of bytes the dossier cannot spare.
 shoot() {
-  local hash="$1" file="$2" label="$3" height="${4:-$CANVAS_H}"
+  local hash="$1" file="$2" height="$3"
   local url="file://$OUT/dashboard/index.html" raw
   [[ -n "$hash" ]] && url="$url#$hash"
   raw="$(mktemp /tmp/tr-shot-XXXXXX.png)"
@@ -158,9 +160,9 @@ PY
 # (short side 800) its PNG is ~490 KB, so three images at 300-350 KB cannot coexist with the 1.5 MiB
 # dossier cap. The board and the filtered view are the same page and share a height; the detail view
 # takes the shortest canvas the gate allows.
-shoot ""         "1-board.png"    "the board, ranked"              800
-shoot "p=$FIRST" "2-detail.png"   "detail view of $FIRST"         800
-shoot "$SPLIT"   "3-filtered.png" "filtered: $SPLIT"              800
+shoot ""         "1-board.png"    800
+shoot "p=$FIRST" "2-detail.png"   800
+shoot "$SPLIT"   "3-filtered.png" 800
 
 # Phase 2: re-render so /output carries these exact screenshots and the dossier is built from them.
 # The dossier must be the last thing written, because the scorer rebuilds it from /output and compares
