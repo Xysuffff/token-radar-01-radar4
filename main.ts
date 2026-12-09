@@ -109,7 +109,9 @@ for (const name of shots) {
  * normalise the whole tree explicitly rather than trusting the ambient umask.
  */
 function normaliseModes(root: string): void {
-  chmodSync(root, 0o755);
+  // Never chmod `root` itself. In the grader /output is a mount point owned by root, and a chmod on it
+  // fails with EPERM and takes the whole run down with exit 1 - the rules say so outright. Only the
+  // entries inside it are ours to set.
   for (const name of readdirSync(root)) {
     const path = join(root, name);
     const st = statSync(path);
